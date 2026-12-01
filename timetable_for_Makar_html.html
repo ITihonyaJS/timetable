@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Расписание: Сб-Вс (редактируемое)</title>
+    <style>
+      :root {
+        --bg-color: #f4f7f6;
+        --free-color: #e3f2fd;
+        --busy-color: #ffebee;
+        --math-color: #fff3e0;
+        --physics-color: #e1bee7;
+        --border-color: #ddd;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        margin: 0;
+        padding: 20px;
+        color: #333;
+      }
+      .dashboard {
+        max-width: 800px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 25px;
+      }
+
+      .panel {
+        padding: 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+      .subject-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 0;
+        border-bottom: 1px dashed #eee;
+      }
+      .subject-row:last-of-type {
+        border-bottom: none;
+      }
+      .subject-name {
+        font-weight: 600;
+        min-width: 110px;
+      }
+      .subject-name.math {
+        color: #e65100;
+      }
+      .subject-name.physics {
+        color: #4a148c;
+      }
+      input[type="text"] {
+        padding: 8px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        width: 140px;
+      }
+      .radio-group {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .radio-group label {
+        cursor: pointer;
+      }
+      button {
+        padding: 8px 16px;
+        background-color: #2196f3;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background-color: #1976d2;
+      }
+      button.reset {
+        background-color: #b71c1c;
+      }
+      button.reset:hover {
+        background-color: #8e0000;
+      }
+      button.alt {
+        background-color: #7b1fa2;
+      }
+      #status-msg {
+        margin-top: 10px;
+        font-size: 0.9em;
+        min-height: 1.2em;
+        opacity: 1;
+        transition: opacity 1s ease-in-out;
+      }
+      #status-msg.fading {
+        opacity: 0;
+      }
+      .success {
+        color: green;
+      }
+      .error {
+        color: red;
+      }
+
+      .day-block {
+        margin-bottom: 30px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .day-header {
+        background-color: #34495e;
+        color: white;
+        padding: 12px 15px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .slot {
+        padding: 10px 15px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .slot:last-child {
+        border-bottom: none;
+      }
+      .slot.editable {
+        cursor: pointer;
+      }
+      .slot.editable:hover {
+        filter: brightness(0.95);
+      }
+      .time {
+        font-weight: 600;
+        min-width: 110px;
+      }
+      .status-free {
+        background-color: var(--free-color);
+        color: #0d47a1;
+      }
+      .status-busy {
+        background-color: var(--busy-color);
+        color: #c62828;
+      }
+      .status-math {
+        background-color: var(--math-color);
+        color: #e65100;
+      }
+      .status-physics {
+        background-color: var(--physics-color);
+        color: #4a148c;
+      }
+
+      .note {
+        margin-top: 20px;
+        padding: 15px;
+        background-color: #fff8e1;
+        border-left: 4px solid #fbc02d;
+        font-size: 0.9em;
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 0.9em;
+        color: #555;
+      }
+      .export-panel {
+        border-style: dashed;
+        border-color: #90a4ae;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard">
+      <h1>Расписание для Макара: Сб–Вс</h1>
+
+      <!-- Панель редактирования -->
+      <div class="panel" id="editor-panel">
+        <div class="subject-row">
+          <span class="subject-name math">Математика</span>
+          <input type="text" id="math-time" placeholder="время, напр. 19:00" />
+          <span class="radio-group">
+            <label
+              ><input type="radio" name="math-day" value="Суббота" checked />
+              Сб</label
+            >
+            <label
+              ><input type="radio" name="math-day" value="Воскресенье" />
+              Вс</label
+            >
+          </span>
+          <button onclick="assign('math')">Установить</button>
+        </div>
+        <div class="subject-row">
+          <span class="subject-name physics">Физика</span>
+          <input
+            type="text"
+            id="physics-time"
+            placeholder="время, напр. 16:00"
+          />
+          <span class="radio-group">
+            <label
+              ><input type="radio" name="physics-day" value="Суббота" checked />
+              Сб</label
+            >
+            <label
+              ><input type="radio" name="physics-day" value="Воскресенье" />
+              Вс</label
+            >
+          </span>
+          <button onclick="assign('physics')">Установить</button>
+        </div>
+        <div class="subject-row">
+          <button class="reset" onclick="resetAll()">Сбросить всё</button>
+        </div>
+        <div id="status-msg"></div>
+        <div class="hint">
+          💡 Кликните по блоку «Математика» или «Физика» на доске, чтобы
+          освободить это время.
+        </div>
+      </div>
+
+      <!-- Дашборд -->
+      <div id="board"></div>
+
+      <div class="note">
+        <strong>Важно:</strong> С 22:00 до 10:00 — сон (во все дни). Занятия
+        планируются с 10:00 до 22:00. Диапазон «Занято» (Сб 10:00–16:00) не
+        редактируется.
+      </div>
+
+      <!-- Панель отправки результата -->
+      <div class="panel export-panel">
+        <strong>Передать результат:</strong>
+        <button onclick="exportFile()">💾 Скачать обновлённый файл</button>
+      </div>
+    </div>
+
+    <!-- Состояние расписания (обновляется при экспорте — так файл остаётся редактируемым) -->
+    <script type="application/json" id="initial-state">
+      {
+        "Суббота": [
+          { "s": 600, "e": 960, "type": "busy" },
+          { "s": 960, "e": 1080, "type": "free" },
+          { "s": 1080, "e": 1140, "type": "math" },
+          { "s": 1140, "e": 1320, "type": "free" }
+        ],
+        "Воскресенье": [
+          { "s": 600, "e": 1020, "type": "free" },
+          { "s": 1020, "e": 1080, "type": "math" },
+          { "s": 1080, "e": 1320, "type": "free" }
+        ]
+      }
+    </script>
+
+    <script>
+      // ---------- Константы ----------
+      const DAY_META = {
+        Суббота: { start: 600, end: 1320 }, // 10:00 – 22:00
+        Воскресенье: { start: 600, end: 1320 }, // 10:00 – 22:00
+      };
+      const ORIGINAL = {
+        Суббота: [
+          { s: 600, e: 960, type: "busy" }, // 10:00 – 16:00 занято
+          { s: 960, e: 1080, type: "free" }, // 16:00 – 18:00 свободно
+          { s: 1080, e: 1140, type: "math" }, // 18:00 – 19:00 математика
+          { s: 1140, e: 1320, type: "free" }, // 19:00 – 22:00 свободно
+        ],
+        Воскресенье: [
+          { s: 600, e: 1020, type: "free" }, // 10:00 – 17:00 свободно
+          { s: 1020, e: 1080, type: "math" }, // 17:00 – 18:00 математика
+          { s: 1080, e: 1320, type: "free" }, // 18:00 – 22:00 свободно
+        ],
+      };
+      const LABELS = {
+        busy: "Занято",
+        free: "Свободно",
+        math: "Математика",
+        physics: "Физика",
+      };
+      const MSG_LIFETIME = 10000; // мс — сколько живёт сообщение до начала растворения
+
+      // ---------- Загрузка состояния ----------
+      const seedEl = document.getElementById("initial-state");
+      let state;
+      try {
+        const seed = JSON.parse(seedEl.textContent);
+        state =
+          seed && seed["Суббота"] && seed["Суббота"].length
+            ? seed
+            : JSON.parse(JSON.stringify(ORIGINAL));
+      } catch (e) {
+        state = JSON.parse(JSON.stringify(ORIGINAL));
+      }
+
+      // ---------- Утилиты ----------
+      function fmt(min) {
+        return (
+          ("0" + Math.floor(min / 60)).slice(-2) +
+          ":" +
+          ("0" + (min % 60)).slice(-2)
+        );
+      }
+      function parseTime(str) {
+        const m = (str || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const h = +m[1],
+          min = +m[2];
+        if (h > 23 || min > 59) return null;
+        return h * 60 + min;
+      }
+      function mergeDay(day) {
+        const arr = state[day].slice().sort((a, b) => a.s - b.s);
+        const out = [];
+        arr.forEach((seg) => {
+          const last = out[out.length - 1];
+          if (last && last.type === seg.type && last.e === seg.s) {
+            last.e = seg.e;
+          } else {
+            out.push({ s: seg.s, e: seg.e, type: seg.type });
+          }
+        });
+        state[day] = out;
+      }
+
+      // ---------- Временные сообщения: живут 10 секунд и плавно исчезают ----------
+      let msgTimer = null;
+      function showMsg(text, type) {
+        const msg = document.getElementById("status-msg");
+        if (msgTimer) {
+          clearTimeout(msgTimer);
+          msgTimer = null;
+        }
+        // мгновенно показываем новое сообщение (без затухания от предыдущего)
+        msg.classList.remove("fading");
+        msg.textContent = text;
+        msg.className = type;
+        msgTimer = setTimeout(() => {
+          msg.classList.add("fading"); // плавное растворение ~1 секунда
+          msgTimer = setTimeout(() => {
+            msg.textContent = "";
+            msg.className = "";
+            msg.classList.remove("fading");
+            msgTimer = null;
+          }, 1100);
+        }, MSG_LIFETIME);
+      }
+
+      // ---------- Отрисовка ----------
+      function render() {
+        const board = document.getElementById("board");
+        board.innerHTML = "";
+        for (const day in state) {
+          const block = document.createElement("div");
+          block.className = "day-block";
+          let inner =
+            '<div class="day-header">' + day + '</div><div class="timeline">';
+          state[day].forEach((slot, i) => {
+            const editable = slot.type !== "busy" ? " editable" : "";
+            inner +=
+              '<div class="slot status-' +
+              slot.type +
+              editable +
+              '" data-day="' +
+              day +
+              '" data-index="' +
+              i +
+              '">' +
+              '<span class="time">' +
+              fmt(slot.s) +
+              " – " +
+              fmt(slot.e) +
+              "</span>" +
+              "<span>" +
+              LABELS[slot.type] +
+              "</span></div>";
+          });
+          inner += "</div>";
+          block.innerHTML = inner;
+          board.appendChild(block);
+        }
+      }
+
+      // ---------- Установка предмета (блок на 1 час с пересчётом диапазонов) ----------
+      function assign(subject) {
+        const input = document.getElementById(subject + "-time");
+        const day = document.querySelector(
+          'input[name="' + subject + '-day"]:checked',
+        ).value;
+        const t = parseTime(input.value);
+        const meta = DAY_META[day];
+
+        if (t === null) {
+          showMsg("Введите время в формате ЧЧ:ММ (например, 19:00).", "error");
+          return;
+        }
+        if (t < meta.start || t >= meta.end) {
+          showMsg(
+            "Диапазон попадает на время отдыха (" +
+              fmt(meta.start) +
+              " – " +
+              fmt(meta.end) +
+              "). С 22:00 до 10:00 — сон.",
+            "error",
+          );
+          return;
+        }
+
+        const slots = state[day];
+        const slot = slots.find((s) => s.s <= t && t < s.e);
+
+        if (!slot) {
+          showMsg(
+            "Интервал для " +
+              fmt(t) +
+              " не найден в " +
+              day.toLowerCase() +
+              ".",
+            "error",
+          );
+          return;
+        }
+        if (slot.type === "busy") {
+          showMsg(
+            "Диапазон " +
+              fmt(slot.s) +
+              " – " +
+              fmt(slot.e) +
+              " занят и не редактируется.",
+            "error",
+          );
+          return;
+        }
+        if (t + 60 > slot.e) {
+          showMsg(
+            "Занятие длительностью 1 час не помещается в выбранный диапазон: свободно только до " +
+              fmt(slot.e) +
+              ". Выберите время начала занятия не позднее " +
+              fmt(slot.e - 60) +
+              ".",
+            "error",
+          );
+          return;
+        }
+
+        // Разрезаем слот: [начало..t] исходный тип | [t..t+1ч] предмет | [t+1ч..конец] исходный тип
+        const idx = slots.indexOf(slot);
+        const parts = [];
+        if (slot.s < t) parts.push({ s: slot.s, e: t, type: slot.type });
+        parts.push({ s: t, e: t + 60, type: subject });
+        if (t + 60 < slot.e)
+          parts.push({ s: t + 60, e: slot.e, type: slot.type });
+        slots.splice(idx, 1, ...parts);
+
+        mergeDay(day);
+        render();
+
+        showMsg(
+          LABELS[subject] +
+            ": " +
+            day +
+            ", " +
+            fmt(t) +
+            " – " +
+            fmt(t + 60) +
+            ". Остальное время пересчитано.",
+          "success",
+        );
+        input.value = "";
+      }
+
+      // ---------- Клик по блоку = освободить ----------
+      document.getElementById("board").addEventListener("click", function (e) {
+        const slotEl = e.target.closest(".slot");
+        if (!slotEl) return;
+        if (!slotEl.classList.contains("editable")) return;
+        const day = slotEl.getAttribute("data-day");
+        const i = +slotEl.getAttribute("data-index");
+        const slot = state[day][i];
+        slot.type = "free";
+        mergeDay(day);
+        render();
+        showMsg(
+          "Диапазон " +
+            fmt(slot.s) +
+            " – " +
+            fmt(slot.e) +
+            " (" +
+            day.toLowerCase() +
+            ") освобождён.",
+          "success",
+        );
+      });
+
+      // ---------- Сброс ----------
+      function resetAll() {
+        state = JSON.parse(JSON.stringify(ORIGINAL));
+        render();
+        document.getElementById("math-time").value = "";
+        document.getElementById("physics-time").value = "";
+        showMsg("Расписание возвращено к исходному.", "success");
+      }
+
+      // ---------- Экспорт: полный редактируемый файл ----------
+      function exportFile() {
+        seedEl.textContent = JSON.stringify(state);
+
+        const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "расписание_обновлено.html";
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showMsg(
+          "Файл скачан — отправьте его второй стороне,при желании переименуйте по вашему желанию. Файл полностью редактируемый.",
+          "success",
+        );
+      }
+
+      render();
+    </script>
+  </body>
+</html>
