@@ -183,8 +183,9 @@
   </head>
   <body>
     <div class="dashboard">
-      <h1>Расписание занятий: Сб–Вс</h1>
-     
+      <h1>Расписание занятий для Макар: Сб–Вс</h1>
+
+      <!-- Панель редактирования (в скриншот не попадёт) -->
       <div class="panel" id="editor-panel">
         <div class="subject-row">
           <span class="subject-name math">Математика</span>
@@ -229,7 +230,7 @@
           освободить это время.
         </div>
       </div>
-      
+
       <div id="board"></div>
 
       <div class="note" id="board-note">
@@ -237,13 +238,13 @@
         планируются с 10:00 до 22:00. Диапазон «Занято» (Сб 10:00–16:00) не
         редактируется.
       </div>
-      
+
       <div class="panel export-panel" id="export-panel">
         <strong>Передать результат:</strong>
         <button onclick="exportPNG()">📷 Скачать скриншот (PNG)</button>
       </div>
     </div>
-    
+
     <script type="application/json" id="initial-state">
       {
         "Суббота": [
@@ -260,7 +261,7 @@
       }
     </script>
 
-    <script>      
+    <script>
       const DAY_META = {
         Суббота: { start: 600, end: 1320 }, // 10:00 – 22:00
         Воскресенье: { start: 600, end: 1320 }, // 10:00 – 22:00
@@ -285,7 +286,7 @@
         physics: "Физика",
       };
       const MSG_LIFETIME = 10000;
-      
+
       const seedEl = document.getElementById("initial-state");
       let state;
       try {
@@ -297,7 +298,7 @@
       } catch (e) {
         state = JSON.parse(JSON.stringify(ORIGINAL));
       }
-      
+
       function fmt(min) {
         return (
           ("0" + Math.floor(min / 60)).slice(-2) +
@@ -326,7 +327,7 @@
         });
         state[day] = out;
       }
-      
+
       let msgTimer = null;
       function showMsg(text, type) {
         const msg = document.getElementById("status-msg");
@@ -347,7 +348,7 @@
           }, 1100);
         }, MSG_LIFETIME);
       }
-     
+
       function render() {
         const board = document.getElementById("board");
         board.innerHTML = "";
@@ -381,7 +382,7 @@
           board.appendChild(block);
         }
       }
-      
+
       function assign(subject) {
         const input = document.getElementById(subject + "-time");
         const day = document.querySelector(
@@ -396,7 +397,7 @@
         }
         if (t < meta.start || t >= meta.end) {
           showMsg(
-            "Время вне периода бодрствования (" +
+            "Диапазон попадает на время отдыха (" +
               fmt(meta.start) +
               " – " +
               fmt(meta.end) +
@@ -433,9 +434,9 @@
         }
         if (t + 60 > slot.e) {
           showMsg(
-            "Блок на 1 час не помещается: свободно только до " +
+            "Занятие длительностью 1 час не помещается в выбранный диапазон: свободно только до " +
               fmt(slot.e) +
-              ". Выберите время начала не позднее " +
+              ". Выберите время начала занятия не позднее " +
               fmt(slot.e - 60) +
               ".",
             "error",
@@ -467,7 +468,7 @@
         );
         input.value = "";
       }
-      
+
       document.getElementById("board").addEventListener("click", function (e) {
         const slotEl = e.target.closest(".slot");
         if (!slotEl) return;
@@ -489,7 +490,7 @@
           "success",
         );
       });
-     
+
       function resetAll() {
         state = JSON.parse(JSON.stringify(ORIGINAL));
         render();
@@ -497,11 +498,11 @@
         document.getElementById("physics-time").value = "";
         showMsg("Расписание возвращено к исходному.", "success");
       }
-      
+
       function exportPNG() {
         const msg = "Формируем скриншот...";
         showMsg(msg, "success");
-        
+
         const target = document.createElement("div");
         const boardHTML = document.getElementById("board").outerHTML;
         const noteHTML = document.getElementById("board-note").outerHTML;
@@ -522,7 +523,10 @@
             link.click();
 
             document.body.removeChild(target);
-            showMsg("Скриншот скачан — отправьте его ученику.", "success");
+            showMsg(
+              "Скриншот скачан — отправьте его второй стороне,при желании переименуйте.",
+              "success",
+            );
           })
           .catch((err) => {
             document.body.removeChild(target);
