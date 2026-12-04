@@ -1,8 +1,11 @@
-<!DOCTYPE html>
-<html lang="ru"><head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Расписание: Сб-Вс (редактируемое)</title>
+    <!-- Библиотека для создания скриншота доски -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
       :root {
         --bg-color: #f4f7f6;
@@ -92,9 +95,6 @@
       button.reset:hover {
         background-color: #8e0000;
       }
-      button.alt {
-        background-color: #7b1fa2;
-      }
       #status-msg {
         margin-top: 10px;
         font-size: 0.9em;
@@ -183,63 +183,88 @@
   </head>
   <body>
     <div class="dashboard">
-      <h1>Расписание для Макара: Сб–Вс</h1>
+      <h1>Расписание занятий для Макар: Сб–Вс</h1>
 
-      <!-- Панель редактирования -->
+      <!-- Панель редактирования (в скриншот не попадёт) -->
       <div class="panel" id="editor-panel">
         <div class="subject-row">
           <span class="subject-name math">Математика</span>
-          <input type="text" id="math-time" placeholder="время, напр. 19:00">
+          <input type="text" id="math-time" placeholder="время, напр. 19:00" />
           <span class="radio-group">
-            <label><input type="radio" name="math-day" value="Суббота" checked="">
-              Сб</label>
-            <label><input type="radio" name="math-day" value="Воскресенье">
-              Вс</label>
+            <label
+              ><input type="radio" name="math-day" value="Суббота" checked />
+              Сб</label
+            >
+            <label
+              ><input type="radio" name="math-day" value="Воскресенье" />
+              Вс</label
+            >
           </span>
           <button onclick="assign('math')">Установить</button>
         </div>
         <div class="subject-row">
           <span class="subject-name physics">Физика</span>
-          <input type="text" id="physics-time" placeholder="время, напр. 16:00">
+          <input
+            type="text"
+            id="physics-time"
+            placeholder="время, напр. 16:00"
+          />
           <span class="radio-group">
-            <label><input type="radio" name="physics-day" value="Суббота" checked="">
-              Сб</label>
-            <label><input type="radio" name="physics-day" value="Воскресенье">
-              Вс</label>
+            <label
+              ><input type="radio" name="physics-day" value="Суббота" checked />
+              Сб</label
+            >
+            <label
+              ><input type="radio" name="physics-day" value="Воскресенье" />
+              Вс</label
+            >
           </span>
           <button onclick="assign('physics')">Установить</button>
         </div>
         <div class="subject-row">
           <button class="reset" onclick="resetAll()">Сбросить всё</button>
         </div>
-        <div id="status-msg" class="success">Физика: Воскресенье, 11:00 – 12:00. Остальное время пересчитано.</div>
+        <div id="status-msg"></div>
         <div class="hint">
           💡 Кликните по блоку «Математика» или «Физика» на доске, чтобы
           освободить это время.
         </div>
       </div>
 
-      <!-- Дашборд -->
-      <div id="board"><div class="day-block"><div class="day-header">Суббота</div><div class="timeline"><div class="slot status-busy" data-day="Суббота" data-index="0"><span class="time">10:00 – 16:00</span><span>Занято</span></div><div class="slot status-free editable" data-day="Суббота" data-index="1"><span class="time">16:00 – 17:00</span><span>Свободно</span></div><div class="slot status-physics editable" data-day="Суббота" data-index="2"><span class="time">17:00 – 18:00</span><span>Физика</span></div><div class="slot status-math editable" data-day="Суббота" data-index="3"><span class="time">18:00 – 19:00</span><span>Математика</span></div><div class="slot status-free editable" data-day="Суббота" data-index="4"><span class="time">19:00 – 22:00</span><span>Свободно</span></div></div></div><div class="day-block"><div class="day-header">Воскресенье</div><div class="timeline"><div class="slot status-free editable" data-day="Воскресенье" data-index="0"><span class="time">10:00 – 11:00</span><span>Свободно</span></div><div class="slot status-physics editable" data-day="Воскресенье" data-index="1"><span class="time">11:00 – 12:00</span><span>Физика</span></div><div class="slot status-free editable" data-day="Воскресенье" data-index="2"><span class="time">12:00 – 17:00</span><span>Свободно</span></div><div class="slot status-math editable" data-day="Воскресенье" data-index="3"><span class="time">17:00 – 18:00</span><span>Математика</span></div><div class="slot status-free editable" data-day="Воскресенье" data-index="4"><span class="time">18:00 – 22:00</span><span>Свободно</span></div></div></div></div>
+      <div id="board"></div>
 
-      <div class="note">
+      <div class="note" id="board-note">
         <strong>Важно:</strong> С 22:00 до 10:00 — сон (во все дни). Занятия
         планируются с 10:00 до 22:00. Диапазон «Занято» (Сб 10:00–16:00) не
         редактируется.
       </div>
 
-      <!-- Панель отправки результата -->
-      <div class="panel export-panel">
+      <div class="panel export-panel" id="export-panel">
         <strong>Передать результат:</strong>
-        <button onclick="exportFile()">💾 Скачать обновлённый файл</button>
+        <button onclick="exportPNG()">📷 Скачать скриншот (PNG)</button>
       </div>
     </div>
 
-    <!-- Состояние расписания (обновляется при экспорте — так файл остаётся редактируемым) -->
-    <script type="application/json" id="initial-state">{"Суббота":[{"s":600,"e":960,"type":"busy"},{"s":960,"e":1020,"type":"free"},{"s":1020,"e":1080,"type":"physics"},{"s":1080,"e":1140,"type":"math"},{"s":1140,"e":1320,"type":"free"}],"Воскресенье":[{"s":600,"e":660,"type":"free"},{"s":660,"e":720,"type":"physics"},{"s":720,"e":1020,"type":"free"},{"s":1020,"e":1080,"type":"math"},{"s":1080,"e":1320,"type":"free"}]}</script>
+    <script type="application/json" id="initial-state">
+      {
+        "Суббота": [
+          { "s": 600, "e": 960, "type": "busy" },
+          { "s": 960, "e": 1020, "type": "free" },
+          { "s": 1020, "e": 1080, "type": "physics" },
+          { "s": 1080, "e": 1140, "type": "math" },
+          { "s": 1140, "e": 1320, "type": "free" }
+        ],
+        "Воскресенье": [
+          { "s": 600, "e": 660, "type": "free" },
+          { "s": 660, "e": 720, "type": "physics" },
+          { "s": 720, "e": 1020, "type": "free" },
+          { "s": 1020, "e": 1080, "type": "math" },
+          { "s": 1080, "e": 1320, "type": "free" }
+        ]
+      }
+    </script>
 
     <script>
-      // ---------- Константы ----------
       const DAY_META = {
         Суббота: { start: 600, end: 1320 }, // 10:00 – 22:00
         Воскресенье: { start: 600, end: 1320 }, // 10:00 – 22:00
@@ -247,12 +272,15 @@
       const ORIGINAL = {
         Суббота: [
           { s: 600, e: 960, type: "busy" }, // 10:00 – 16:00 занято
-          { s: 960, e: 1080, type: "free" }, // 16:00 – 18:00 свободно
+          { s: 960, e: 1020, type: "free" }, // 16:00 – 17:00 свободно
+          { s: 1020, e: 1080, type: "physics" }, // 17:00 – 18:00 физика
           { s: 1080, e: 1140, type: "math" }, // 18:00 – 19:00 математика
           { s: 1140, e: 1320, type: "free" }, // 19:00 – 22:00 свободно
         ],
         Воскресенье: [
-          { s: 600, e: 1020, type: "free" }, // 10:00 – 17:00 свободно
+          { s: 600, e: 660, type: "free" }, // 10:00 – 11:00 свободно
+          { s: 660, e: 720, type: "physics" }, // 11:00 – 12:00 физика
+          { s: 720, e: 1020, type: "free" }, // 12:00 – 17:00 свободно
           { s: 1020, e: 1080, type: "math" }, // 17:00 – 18:00 математика
           { s: 1080, e: 1320, type: "free" }, // 18:00 – 22:00 свободно
         ],
@@ -263,9 +291,8 @@
         math: "Математика",
         physics: "Физика",
       };
-      const MSG_LIFETIME = 10000; // мс — сколько живёт сообщение до начала растворения
+      const MSG_LIFETIME = 10000;
 
-      // ---------- Загрузка состояния ----------
       const seedEl = document.getElementById("initial-state");
       let state;
       try {
@@ -278,7 +305,6 @@
         state = JSON.parse(JSON.stringify(ORIGINAL));
       }
 
-      // ---------- Утилиты ----------
       function fmt(min) {
         return (
           ("0" + Math.floor(min / 60)).slice(-2) +
@@ -308,7 +334,6 @@
         state[day] = out;
       }
 
-      // ---------- Временные сообщения: живут 10 секунд и плавно исчезают ----------
       let msgTimer = null;
       function showMsg(text, type) {
         const msg = document.getElementById("status-msg");
@@ -316,12 +341,11 @@
           clearTimeout(msgTimer);
           msgTimer = null;
         }
-        // мгновенно показываем новое сообщение (без затухания от предыдущего)
         msg.classList.remove("fading");
         msg.textContent = text;
         msg.className = type;
         msgTimer = setTimeout(() => {
-          msg.classList.add("fading"); // плавное растворение ~1 секунда
+          msg.classList.add("fading");
           msgTimer = setTimeout(() => {
             msg.textContent = "";
             msg.className = "";
@@ -331,7 +355,6 @@
         }, MSG_LIFETIME);
       }
 
-      // ---------- Отрисовка ----------
       function render() {
         const board = document.getElementById("board");
         board.innerHTML = "";
@@ -366,7 +389,6 @@
         }
       }
 
-      // ---------- Установка предмета (блок на 1 час с пересчётом диапазонов) ----------
       function assign(subject) {
         const input = document.getElementById(subject + "-time");
         const day = document.querySelector(
@@ -428,7 +450,6 @@
           return;
         }
 
-        // Разрезаем слот: [начало..t] исходный тип | [t..t+1ч] предмет | [t+1ч..конец] исходный тип
         const idx = slots.indexOf(slot);
         const parts = [];
         if (slot.s < t) parts.push({ s: slot.s, e: t, type: slot.type });
@@ -454,7 +475,6 @@
         input.value = "";
       }
 
-      // ---------- Клик по блоку = освободить ----------
       document.getElementById("board").addEventListener("click", function (e) {
         const slotEl = e.target.closest(".slot");
         if (!slotEl) return;
@@ -477,7 +497,6 @@
         );
       });
 
-      // ---------- Сброс ----------
       function resetAll() {
         state = JSON.parse(JSON.stringify(ORIGINAL));
         render();
@@ -486,28 +505,45 @@
         showMsg("Расписание возвращено к исходному.", "success");
       }
 
-      // ---------- Экспорт: полный редактируемый файл ----------
-      function exportFile() {
-        seedEl.textContent = JSON.stringify(state);
+      function exportPNG() {
+        const msg = "Формируем скриншот...";
+        showMsg(msg, "success");
 
-        const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const target = document.createElement("div");
+        const boardHTML = document.getElementById("board").outerHTML;
+        const noteHTML = document.getElementById("board-note").outerHTML;
+        target.innerHTML =
+          '<div class="dashboard" style="box-shadow:none;max-width:800px;"><h1>Расписание занятий: Сб–Вс</h1>' +
+          boardHTML +
+          noteHTML +
+          "</div>";
+        target.style.position = "fixed";
+        target.style.left = "-9999px";
+        document.body.appendChild(target);
 
-        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "расписание_обновлено.html";
-        a.click();
-        URL.revokeObjectURL(url);
+        html2canvas(target.firstChild, { scale: 2, backgroundColor: "#ffffff" })
+          .then((canvas) => {
+            const link = document.createElement("a");
+            link.download = "расписание.png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
 
-        showMsg(
-          "Файл скачан — отправьте его второй стороне,при желании переименуйте. Файл полностью редактируемый.",
-          "success",
-        );
+            document.body.removeChild(target);
+            showMsg(
+              "Скриншот скачан — отправьте его второй стороне,при желании переименуйте.",
+              "success",
+            );
+          })
+          .catch((err) => {
+            document.body.removeChild(target);
+            showMsg(
+              "Не удалось создать скриншот. Попробуйте ещё раз.",
+              "error",
+            );
+          });
       }
 
       render();
     </script>
-  
-
-</body></html>
+  </body>
+</html>
